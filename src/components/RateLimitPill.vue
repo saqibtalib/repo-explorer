@@ -55,11 +55,25 @@ const dotColor = computed(() => {
   color: #57606a;
   background: #f6f8fa;
   white-space: nowrap;
+  flex-shrink: 0;
+  max-width: min(100%, 220px);
+
+  span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 
   &__dot {
     width: 6px;
     height: 6px;
     border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 479px) {
+    font-size: 11px;
+    padding: 4px 8px;
+    max-width: 150px;
   }
 }
 </style>

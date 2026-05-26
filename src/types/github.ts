@@ -16,6 +16,7 @@ export interface Repo {
   stargazers_count: number
   forks_count: number
   open_issues_count: number
+  updated_at: string
   owner: RepoOwner
 }
 

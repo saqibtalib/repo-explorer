@@ -21,6 +21,7 @@ const repo = computed<Repo>(() => ({
   stargazers_count: 12800,
   forks_count: 890,
   open_issues_count: 42,
+  updated_at: new Date().toISOString(),
   owner: { login: owner.value },
 }))
 
@@ -164,6 +165,7 @@ function goBack(): void {
   &__title-row {
     display: flex;
     align-items: baseline;
+    flex-wrap: wrap;
     gap: 6px;
     margin-bottom: 6px;
   }
@@ -176,6 +178,19 @@ function goBack(): void {
   &__name {
     font-size: 22px;
     font-weight: 500;
+    word-break: break-word;
+  }
+
+  @media (max-width: 599px) {
+    &__head,
+    &__commits {
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+
+    &__name {
+      font-size: 20px;
+    }
   }
 
   &__desc {
@@ -206,6 +221,8 @@ function goBack(): void {
 
   &__commits {
     padding: 16px 20px;
+    max-height: 50vh;
+    overflow-y: auto;
   }
 
   &__section-title {
@@ -237,7 +254,10 @@ function goBack(): void {
   display: flex;
   flex-direction: column;
   gap: 2px;
-
+  background: #f5f5f5;
+  border-radius: 5px;
+  padding: 10px;
+  box-shadow: 0px 3px 15px -8px rgba(0, 0, 0, 0.5);
   &__label {
     font-size: 11px;
     text-transform: uppercase;

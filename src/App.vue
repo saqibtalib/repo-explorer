@@ -45,6 +45,8 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 12px;
+    min-width: 0;
   }
 
   &__brand {
@@ -52,9 +54,21 @@ body {
     font-weight: 500;
     color: #1f2328;
     text-decoration: none;
+    min-width: 0;
+    flex-shrink: 1;
 
     &:hover {
       color: #0969da;
+    }
+  }
+
+  @media (max-width: 599px) {
+    &__inner {
+      padding: 10px 16px;
+    }
+
+    &__brand {
+      font-size: 14px;
     }
   }
 }
@@ -63,5 +77,10 @@ body {
   max-width: 880px;
   margin: 0 auto;
   padding: 24px 20px 48px;
+  min-width: 0;
+
+  @media (max-width: 599px) {
+    padding: 20px 16px 40px;
+  }
 }
 </style>

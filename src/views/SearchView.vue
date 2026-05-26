@@ -1,9 +1,45 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import type { SearchStatus } from '@/types/github'
+import { onUnmounted, ref, watch } from 'vue'
+import RepoCard from '@/components/RepoCard.vue'
+import SkeletonCard from '@/components/SkeletonCard.vue'
+import { filterSampleRepos } from '@/data/mockRepos'
+import type { Repo, SearchStatus } from '@/types/github'
 
 const query = ref('')
 const status = ref<SearchStatus>('idle')
+const results = ref<Repo[]>([])
+
+let pendingSearch: ReturnType<typeof setTimeout> | undefined
+
+watch(query, (value) => {
+  clearTimeout(pendingSearch)
+
+  const term = value.trim()
+  if (!term) {
+    status.value = 'idle'
+    results.value = []
+    return
+  }
+
+  if (term.length < 2) {
+    status.value = 'idle'
+    results.value = []
+    return
+  }
+
+  status.value = 'loading'
+  results.value = []
+
+  pendingSearch = setTimeout(() => {
+    const matches = filterSampleRepos(term)
+    results.value = matches
+    status.value = matches.length > 0 ? 'success' : 'empty'
+  }, 350)
+})
+
+onUnmounted(() => {
+  clearTimeout(pendingSearch)
+})
 </script>
 
 <template>
@@ -29,7 +65,7 @@ const status = ref<SearchStatus>('idle')
     </div>
 
     <p v-if="status === 'success'" class="search-view__meta">
-      Showing results
+      Showing {{ results.length }} repositories
     </p>
 
     <p v-if="status === 'idle'" class="search-view__message">
@@ -50,14 +86,13 @@ const status = ref<SearchStatus>('idle')
       Something went wrong. Try again.
     </v-alert>
 
-    <div
-      v-else-if="status === 'loading'"
-      class="search-view__list search-view__list--placeholder"
-    >
-      <v-skeleton-loader v-for="i in 6" :key="i" type="article" />
+    <div v-else-if="status === 'loading'" class="search-view__list">
+      <SkeletonCard v-for="n in 4" :key="n" />
     </div>
 
-    <div v-else-if="status === 'success'" class="search-view__list" />
+    <div v-else-if="status === 'success'" class="search-view__list">
+      <RepoCard v-for="repo in results" :key="repo.id" :repo="repo" />
+    </div>
   </div>
 </template>
 
@@ -66,9 +101,10 @@ const status = ref<SearchStatus>('idle')
   &__hero {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: stretch;
     gap: 20px;
     margin-bottom: 16px;
+    width: 100%;
   }
 
   &__logo {
@@ -77,6 +113,7 @@ const status = ref<SearchStatus>('idle')
     justify-content: center;
     width: 96px;
     height: 96px;
+    margin: 0 auto;
     border: 1px solid #d0d7de;
     border-radius: 50%;
     background: #f6f8fa;
@@ -85,6 +122,7 @@ const status = ref<SearchStatus>('idle')
   &__input {
     width: 100%;
     max-width: 560px;
+    margin: 0 auto;
 
     :deep(.v-field) {
       border-radius: 10px;
@@ -155,10 +193,6 @@ const status = ref<SearchStatus>('idle')
     display: flex;
     flex-direction: column;
     gap: 10px;
-
-    &--placeholder {
-      gap: 12px;
-    }
   }
 
   &__hint {
@@ -168,6 +202,23 @@ const status = ref<SearchStatus>('idle')
 
   &__alert {
     margin-top: 16px;
+  }
+
+  @media (max-width: 599px) {
+    &__hero {
+      gap: 16px;
+    }
+
+    &__logo {
+      width: 80px;
+      height: 80px;
+    }
+
+    &__message {
+      padding-left: 0;
+      padding-right: 0;
+      font-size: 13px;
+    }
   }
 }
 </style>
