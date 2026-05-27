@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
+import { formatRelative, formatStars } from '@/composables/useFormat'
 import type { Repo } from '@/types/github'
 
 const props = defineProps<{
@@ -9,26 +10,9 @@ const props = defineProps<{
 
 const router = useRouter()
 
-const stars = computed(() => compactNumber(props.repo.stargazers_count))
-const forks = computed(() => compactNumber(props.repo.forks_count))
-const updatedLabel = computed(() => formatWhen(props.repo.updated_at))
-
-function compactNumber(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`
-  return String(n)
-}
-
-function formatWhen(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime()
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24))
-  if (days < 1) return 'today'
-  if (days === 1) return 'yesterday'
-  if (days < 30) return `${days} days ago`
-  const months = Math.floor(days / 30)
-  if (months < 12) return `${months} mo ago`
-  return `${Math.floor(months / 12)} yr ago`
-}
+const stars = computed(() => formatStars(props.repo.stargazers_count))
+const forks = computed(() => formatStars(props.repo.forks_count))
+const updatedLabel = computed(() => formatRelative(props.repo.updated_at))
 
 function openRepo(): void {
   void router.push({

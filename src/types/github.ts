@@ -20,6 +20,12 @@ export interface Repo {
   owner: RepoOwner
 }
 
+export interface SearchResponse {
+  total_count: number
+  incomplete_results: boolean
+  items: Repo[]
+}
+
 export interface Commit {
   sha: string
   commit: {
@@ -29,4 +35,16 @@ export interface Commit {
       date: string
     }
   }
+}
+
+export interface RateLimitInfo {
+  limit: number
+  remaining: number
+  resetAt: Date | null
+}
+
+export interface ApiError {
+  status: number
+  message: string
+  isRateLimit: boolean
 }

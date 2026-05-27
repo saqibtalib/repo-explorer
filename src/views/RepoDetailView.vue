@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { formatStars } from '@/composables/useFormat'
 import type { Commit, DetailStatus, Repo } from '@/types/github'
 
 const route = useRoute()
@@ -42,12 +43,6 @@ const recentCommits = computed<Commit[]>(() => [
   },
 ])
 
-function compactNumber(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`
-  return String(n)
-}
-
 function goBack(): void {
   if (window.history.length > 1) router.back()
   else void router.push({ name: 'search' })
@@ -81,15 +76,15 @@ function goBack(): void {
         <div class="metric-grid">
           <div class="metric">
             <span class="metric__label">Stars</span>
-            <span class="metric__value">{{ compactNumber(repo.stargazers_count) }}</span>
+            <span class="metric__value">{{ formatStars(repo.stargazers_count) }}</span>
           </div>
           <div class="metric">
             <span class="metric__label">Forks</span>
-            <span class="metric__value">{{ compactNumber(repo.forks_count) }}</span>
+            <span class="metric__value">{{ formatStars(repo.forks_count) }}</span>
           </div>
           <div class="metric">
             <span class="metric__label">Open issues</span>
-            <span class="metric__value">{{ compactNumber(repo.open_issues_count) }}</span>
+            <span class="metric__value">{{ formatStars(repo.open_issues_count) }}</span>
           </div>
           <div class="metric">
             <span class="metric__label">Language</span>
