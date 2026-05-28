@@ -96,10 +96,16 @@ function goBack(): void {
 
     <template v-else-if="repo">
       <v-card variant="outlined" class="detail-view__head">
-        <div class="detail-view__title-row">
+        <a
+          :href="repo.html_url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="detail-view__title-row detail-view__title-link"
+        >
           <span class="detail-view__owner">{{ repo.owner.login }} /</span>
           <span class="detail-view__name">{{ repo.name }}</span>
-        </div>
+          <v-icon size="14">mdi-open-in-new</v-icon>
+        </a>
         <p v-if="repo.description" class="detail-view__desc">{{ repo.description }}</p>
         <p v-else class="detail-view__desc detail-view__desc--muted">No description</p>
 
@@ -145,19 +151,21 @@ function goBack(): void {
 
         <ul v-else class="commit-list">
           <li v-for="item in recentCommits" :key="item.sha" class="commit">
-            <a
-              :href="item.html_url"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="commit__link"
-            >
-              <div class="commit__msg">{{ item.commit.message.split('\n')[0] }}</div>
-              <div class="commit__meta">
-                <span>{{ item.commit.author.name }}</span>
-                <span> · {{ formatRelative(item.commit.author.date) }}</span>
-                <code> · {{ item.sha.slice(0, 7) }}</code>
-              </div>
-            </a>
+            <div class="commit__msg">{{ item.commit.message.split('\n')[0] }}</div>
+            <div class="commit__meta">
+              <span>{{ item.commit.author.name }}</span>
+              <span> · {{ formatRelative(item.commit.author.date) }}</span>
+              <a
+                :href="item.html_url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="commit__sha"
+                title="Open commit on GitHub"
+              >
+                {{ item.sha.slice(0, 7) }}
+                <v-icon size="12">mdi-open-in-new</v-icon>
+              </a>
+            </div>
           </li>
         </ul>
       </v-card>
@@ -207,6 +215,17 @@ function goBack(): void {
     flex-wrap: wrap;
     gap: 6px;
     margin-bottom: 6px;
+  }
+
+  &__title-link {
+    color: inherit;
+    text-decoration: none;
+    width: fit-content;
+
+    &:hover .detail-view__name {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
   }
 
   &__owner {
@@ -332,17 +351,6 @@ function goBack(): void {
     margin-bottom: 0;
   }
 
-  &__link {
-    display: block;
-    color: inherit;
-    text-decoration: none;
-
-    &:hover .commit__msg {
-      text-decoration: underline;
-      text-underline-offset: 2px;
-    }
-  }
-
   &__msg {
     font-size: 14px;
     margin-bottom: 4px;
@@ -351,9 +359,24 @@ function goBack(): void {
   &__meta {
     font-size: 12px;
     color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
 
-    code {
+    .commit__sha {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
       font-family: ui-monospace, monospace;
+      text-decoration: none;
+      color: #0969da;
+      border-radius: 4px;
+      padding: 0 2px;
+
+      &:hover {
+        text-decoration: underline;
+      }
     }
   }
 }

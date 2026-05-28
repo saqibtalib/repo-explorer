@@ -10,6 +10,7 @@ import SkeletonCard from '@/components/SkeletonCard.vue'
 const route = useRoute()
 const router = useRouter()
 const { query, repos, totalCount, status, error, hasMore, loadMore } = useRepoSearch()
+const quickSuggestions = ['vue', 'react', 'vite']
 const { info } = storeToRefs(useRateLimitStore())
 const now = ref(Date.now())
 const timer = window.setInterval(() => {
@@ -45,8 +46,17 @@ onMounted(() => {
 })
 
 watch(query, (next) => {
-  void router.replace({ query: { ...route.query, q: next || undefined } })
+  const value = typeof next === 'string' ? next : ''
+  void router.replace({ query: { ...route.query, q: value || undefined } })
 })
+
+function applySuggestion(value: string): void {
+  query.value = value
+}
+
+function clearSearch(): void {
+  query.value = ''
+}
 </script>
 
 <template>
@@ -64,6 +74,7 @@ watch(query, (next) => {
         density="comfortable"
         hide-details
         clearable
+        @click:clear="clearSearch"
         autofocus
         autocomplete="off"
         name="github-repo-search"
@@ -78,10 +89,34 @@ watch(query, (next) => {
     <p v-if="status === 'idle'" class="search-view__message">
       Start typing to search GitHub repositories.
     </p>
+    <div v-if="status === 'idle'" class="search-view__suggestions">
+      <v-chip
+        v-for="value in quickSuggestions"
+        :key="value"
+        size="small"
+        variant="tonal"
+        class="search-view__chip"
+        @click="applySuggestion(value)"
+      >
+        {{ value }}
+      </v-chip>
+    </div>
 
     <div v-else-if="status === 'empty'" class="search-view__message">
       <p>No repositories matched <strong>{{ query }}</strong>.</p>
       <p class="search-view__hint">Try a broader query.</p>
+    </div>
+    <div v-if="status === 'empty'" class="search-view__suggestions">
+      <v-chip
+        v-for="value in quickSuggestions"
+        :key="value"
+        size="small"
+        variant="tonal"
+        class="search-view__chip"
+        @click="applySuggestion(value)"
+      >
+        Try {{ value }}
+      </v-chip>
     </div>
 
     <v-alert
@@ -228,6 +263,18 @@ watch(query, (next) => {
   &__alert {
     max-width: 560px;
     margin: 0 auto;
+  }
+
+  &__suggestions {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+
+  &__chip {
+    text-transform: none;
   }
 
   &__more {

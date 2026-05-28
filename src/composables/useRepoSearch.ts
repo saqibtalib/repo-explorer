@@ -14,14 +14,23 @@ export function useRepoSearch() {
   const error = ref<ApiError | null>(null)
 
   let inflight: AbortController | null = null
+  function normalize(value: unknown): string {
+    return typeof value === 'string' ? value : ''
+  }
+
+  function resetState(): void {
+    inflight?.abort()
+    repos.value = []
+    totalCount.value = 0
+    page.value = 1
+    status.value = 'idle'
+    error.value = null
+  }
 
   async function run(reset: boolean): Promise<void> {
-    const q = debouncedQuery.value.trim()
+    const q = normalize(debouncedQuery.value).trim()
     if (!q) {
-      repos.value = []
-      totalCount.value = 0
-      status.value = 'idle'
-      error.value = null
+      resetState()
       return
     }
 
@@ -46,6 +55,10 @@ export function useRepoSearch() {
   watch(debouncedQuery, () => {
     page.value = 1
     void run(true)
+  })
+
+  watch(query, (next) => {
+    if (!normalize(next).trim()) resetState()
   })
 
   function loadMore(): void {
