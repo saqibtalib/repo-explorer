@@ -54,9 +54,7 @@ export function useRepoSearch() {
     void run(false)
   }
 
-  const hasMore = computed(
-    () => status.value === 'success' && repos.value.length < totalCount.value,
-  )
+  const hasMore = computed(() => totalCount.value > 0 && repos.value.length < totalCount.value)
 
   return {
     query,

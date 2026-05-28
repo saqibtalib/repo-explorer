@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { formatRelative, formatStars } from '@/composables/useFormat'
 import { getCommits, getRepo } from '@/services/github'
+import { useRateLimitStore } from '@/stores/rateLimit'
 import type { ApiError, Commit, DetailStatus, Repo } from '@/types/github'
 
 const route = useRoute()
@@ -12,6 +14,26 @@ const repo = ref<Repo | null>(null)
 const recentCommits = ref<Commit[]>([])
 const status = ref<DetailStatus>('loading')
 const error = ref<ApiError | null>(null)
+const { info } = storeToRefs(useRateLimitStore())
+const now = ref(Date.now())
+const timer = window.setInterval(() => {
+  now.value = Date.now()
+}, 1000)
+
+onUnmounted(() => {
+  window.clearInterval(timer)
+})
+
+const rateLimitCountdown = computed(() => {
+  if (!error.value?.isRateLimit || !info.value?.resetAt) return null
+  const totalSeconds = Math.max(
+    0,
+    Math.ceil((info.value.resetAt.getTime() - now.value) / 1000),
+  )
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${minutes}:${seconds.toString().padStart(2, '0')}`
+})
 
 async function load(): Promise<void> {
   const owner = route.params.owner as string
@@ -67,6 +89,9 @@ function goBack(): void {
       variant="tonal"
     >
       {{ error.message }}
+      <div v-if="rateLimitCountdown" class="detail-view__countdown">
+        Resets in {{ rateLimitCountdown }}
+      </div>
     </v-alert>
 
     <template v-else-if="repo">
@@ -163,6 +188,12 @@ function goBack(): void {
     display: flex;
     justify-content: center;
     padding: 48px;
+  }
+
+  &__countdown {
+    margin-top: 6px;
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.65);
   }
 
   &__head {

@@ -1,13 +1,43 @@
 <script setup lang="ts">
-import { onMounted, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { useRepoSearch } from '@/composables/useRepoSearch'
+import { useRateLimitStore } from '@/stores/rateLimit'
 import RepoCard from '@/components/RepoCard.vue'
 import SkeletonCard from '@/components/SkeletonCard.vue'
 
 const route = useRoute()
 const router = useRouter()
 const { query, repos, totalCount, status, error, hasMore, loadMore } = useRepoSearch()
+const { info } = storeToRefs(useRateLimitStore())
+const now = ref(Date.now())
+const timer = window.setInterval(() => {
+  now.value = Date.now()
+}, 1000)
+
+onUnmounted(() => {
+  window.clearInterval(timer)
+})
+
+const rateLimitCountdown = computed(() => {
+  if (!error.value?.isRateLimit || !info.value?.resetAt) return null
+  const totalSeconds = Math.max(
+    0,
+    Math.ceil((info.value.resetAt.getTime() - now.value) / 1000),
+  )
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${minutes}:${seconds.toString().padStart(2, '0')}`
+})
+
+const isLoadingMore = computed(
+  () => status.value === 'loading' && repos.value.length > 0,
+)
+const canLoadMore = computed(
+  () =>
+    hasMore.value && status.value !== 'error' && status.value !== 'idle',
+)
 
 onMounted(() => {
   const q = route.query.q
@@ -61,6 +91,9 @@ watch(query, (next) => {
       class="search-view__alert"
     >
       {{ error.message }}
+      <div v-if="rateLimitCountdown" class="search-view__countdown">
+        Resets in {{ rateLimitCountdown }}
+      </div>
     </v-alert>
 
     <div
@@ -73,10 +106,16 @@ watch(query, (next) => {
     <div v-else-if="repos.length" class="search-view__list">
       <RepoCard v-for="repo in repos" :key="repo.id" :repo="repo" />
 
-      <div v-if="hasMore" class="search-view__more">
-        <v-btn variant="text" :loading="status === 'loading'" @click="loadMore">
+      <div v-if="canLoadMore" class="search-view__more">
+        <v-btn
+          variant="text"
+          :loading="isLoadingMore"
+          :disabled="isLoadingMore"
+          @click="loadMore"
+        >
           Load more results
         </v-btn>
+        <p v-if="isLoadingMore" class="search-view__more-note">Loading more...</p>
       </div>
     </div>
   </div>
@@ -194,6 +233,18 @@ watch(query, (next) => {
   &__more {
     text-align: center;
     margin-top: 12px;
+  }
+
+  &__more-note {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: #656d76;
+  }
+
+  &__countdown {
+    margin-top: 6px;
+    font-size: 12px;
+    color: rgba(0, 0, 0, 0.65);
   }
 
   @media (max-width: 599px) {
