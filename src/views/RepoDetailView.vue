@@ -121,12 +121,19 @@ function goBack(): void {
 
         <ul v-else class="commit-list">
           <li v-for="item in recentCommits" :key="item.sha" class="commit">
-            <div class="commit__msg">{{ item.commit.message.split('\n')[0] }}</div>
-            <div class="commit__meta">
-              <span>{{ item.commit.author.name }}</span>
-              <span> · {{ formatRelative(item.commit.author.date) }}</span>
-              <code> · {{ item.sha.slice(0, 7) }}</code>
-            </div>
+            <a
+              :href="item.html_url"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="commit__link"
+            >
+              <div class="commit__msg">{{ item.commit.message.split('\n')[0] }}</div>
+              <div class="commit__meta">
+                <span>{{ item.commit.author.name }}</span>
+                <span> · {{ formatRelative(item.commit.author.date) }}</span>
+                <code> · {{ item.sha.slice(0, 7) }}</code>
+              </div>
+            </a>
           </li>
         </ul>
       </v-card>
@@ -293,6 +300,17 @@ function goBack(): void {
 
   &:last-child {
     margin-bottom: 0;
+  }
+
+  &__link {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+
+    &:hover .commit__msg {
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
   }
 
   &__msg {
