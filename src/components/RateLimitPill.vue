@@ -1,18 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { storeToRefs } from 'pinia'
+import { useRateLimitStore } from '@/stores/rateLimit'
 
-const props = defineProps<{
-  remaining?: number
-  limit?: number
-}>()
+const store = useRateLimitStore()
+const { info } = storeToRefs(store)
 
-const hasQuota = computed(
-  () => props.remaining !== undefined && props.limit !== undefined,
-)
+const hasQuota = computed(() => info.value !== null)
 
 const level = computed<'ok' | 'warn' | 'crit' | 'unknown'>(() => {
-  if (!hasQuota.value) return 'unknown'
-  const left = props.remaining! / props.limit!
+  if (!info.value) return 'unknown'
+  const left = info.value.remaining / info.value.limit
   if (left < 0.1) return 'crit'
   if (left < 0.3) return 'warn'
   return 'ok'
@@ -35,7 +33,7 @@ const dotColor = computed(() => {
 <template>
   <div v-if="hasQuota" class="rate-pill">
     <span class="rate-pill__dot" :style="{ background: dotColor }" />
-    <span>{{ remaining }} / {{ limit }} requests remaining</span>
+    <span>{{ info!.remaining }} / {{ info!.limit }} requests remaining</span>
   </div>
   <div v-else class="rate-pill rate-pill--idle">
     <span class="rate-pill__dot" :style="{ background: dotColor }" />

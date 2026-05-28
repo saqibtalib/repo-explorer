@@ -1,44 +1,21 @@
 <script setup lang="ts">
-import { onUnmounted, ref, watch } from 'vue'
+import { onMounted, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useRepoSearch } from '@/composables/useRepoSearch'
 import RepoCard from '@/components/RepoCard.vue'
 import SkeletonCard from '@/components/SkeletonCard.vue'
-import { filterSampleRepos } from '@/data/mockRepos'
-import type { Repo, SearchStatus } from '@/types/github'
 
-const query = ref('')
-const status = ref<SearchStatus>('idle')
-const results = ref<Repo[]>([])
+const route = useRoute()
+const router = useRouter()
+const { query, repos, totalCount, status, error, hasMore, loadMore } = useRepoSearch()
 
-let pendingSearch: ReturnType<typeof setTimeout> | undefined
-
-watch(query, (value) => {
-  clearTimeout(pendingSearch)
-
-  const term = value.trim()
-  if (!term) {
-    status.value = 'idle'
-    results.value = []
-    return
-  }
-
-  if (term.length < 2) {
-    status.value = 'idle'
-    results.value = []
-    return
-  }
-
-  status.value = 'loading'
-  results.value = []
-
-  pendingSearch = setTimeout(() => {
-    const matches = filterSampleRepos(term)
-    results.value = matches
-    status.value = matches.length > 0 ? 'success' : 'empty'
-  }, 350)
+onMounted(() => {
+  const q = route.query.q
+  if (typeof q === 'string') query.value = q
 })
 
-onUnmounted(() => {
-  clearTimeout(pendingSearch)
+watch(query, (next) => {
+  void router.replace({ query: { ...route.query, q: next || undefined } })
 })
 </script>
 
@@ -65,7 +42,7 @@ onUnmounted(() => {
     </div>
 
     <p v-if="status === 'success'" class="search-view__meta">
-      Showing {{ results.length }} repositories
+      Showing {{ repos.length }} of {{ totalCount.toLocaleString() }} repositories
     </p>
 
     <p v-if="status === 'idle'" class="search-view__message">
@@ -78,20 +55,29 @@ onUnmounted(() => {
     </div>
 
     <v-alert
-      v-else-if="status === 'error'"
-      type="error"
+      v-else-if="status === 'error' && error"
+      :type="error.isRateLimit ? 'warning' : 'error'"
       variant="tonal"
       class="search-view__alert"
     >
-      Something went wrong. Try again.
+      {{ error.message }}
     </v-alert>
 
-    <div v-else-if="status === 'loading'" class="search-view__list">
+    <div
+      v-else-if="status === 'loading' && repos.length === 0"
+      class="search-view__list"
+    >
       <SkeletonCard v-for="n in 4" :key="n" />
     </div>
 
-    <div v-else-if="status === 'success'" class="search-view__list">
-      <RepoCard v-for="repo in results" :key="repo.id" :repo="repo" />
+    <div v-else-if="repos.length" class="search-view__list">
+      <RepoCard v-for="repo in repos" :key="repo.id" :repo="repo" />
+
+      <div v-if="hasMore" class="search-view__more">
+        <v-btn variant="text" :loading="status === 'loading'" @click="loadMore">
+          Load more results
+        </v-btn>
+      </div>
     </div>
   </div>
 </template>
@@ -201,7 +187,13 @@ onUnmounted(() => {
   }
 
   &__alert {
-    margin-top: 16px;
+    max-width: 560px;
+    margin: 0 auto;
+  }
+
+  &__more {
+    text-align: center;
+    margin-top: 12px;
   }
 
   @media (max-width: 599px) {

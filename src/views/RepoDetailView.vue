@@ -1,47 +1,49 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { formatStars } from '@/composables/useFormat'
-import type { Commit, DetailStatus, Repo } from '@/types/github'
+import { formatRelative, formatStars } from '@/composables/useFormat'
+import { getCommits, getRepo } from '@/services/github'
+import type { ApiError, Commit, DetailStatus, Repo } from '@/types/github'
 
 const route = useRoute()
 const router = useRouter()
 
-const status = ref<DetailStatus>('success')
+const repo = ref<Repo | null>(null)
+const recentCommits = ref<Commit[]>([])
+const status = ref<DetailStatus>('loading')
+const error = ref<ApiError | null>(null)
 
-const owner = computed(() => route.params.owner as string)
-const repoName = computed(() => route.params.name as string)
+async function load(): Promise<void> {
+  const owner = route.params.owner as string
+  const name = route.params.name as string
 
-const repo = computed<Repo>(() => ({
-  id: 1,
-  name: repoName.value,
-  full_name: `${owner.value}/${repoName.value}`,
-  html_url: `https://github.com/${owner.value}/${repoName.value}`,
-  description: 'Example repository used while building the detail page.',
-  language: 'TypeScript',
-  stargazers_count: 12800,
-  forks_count: 890,
-  open_issues_count: 42,
-  updated_at: new Date().toISOString(),
-  owner: { login: owner.value },
-}))
+  status.value = 'loading'
+  error.value = null
+  repo.value = null
+  recentCommits.value = []
 
-const recentCommits = computed<Commit[]>(() => [
-  {
-    sha: 'abc1234def5678',
-    commit: {
-      message: 'Update search debounce',
-      author: { name: 'Saqib Talib', date: new Date().toISOString() },
-    },
+  try {
+    const [repoData, commitsData] = await Promise.all([
+      getRepo(owner, name),
+      getCommits(owner, name).catch(() => [] as Commit[]),
+    ])
+    repo.value = repoData
+    recentCommits.value = commitsData
+    status.value = 'success'
+  } catch (err) {
+    error.value = err as ApiError
+    status.value = 'error'
+  }
+}
+
+onMounted(load)
+
+watch(
+  () => [route.params.owner, route.params.name],
+  () => {
+    void load()
   },
-  {
-    sha: 'fed9876cba5432',
-    commit: {
-      message: 'Tweak card spacing on mobile',
-      author: { name: 'Saqib Talib', date: new Date().toISOString() },
-    },
-  },
-])
+)
 
 function goBack(): void {
   if (window.history.length > 1) router.back()
@@ -60,11 +62,15 @@ function goBack(): void {
       <v-progress-circular indeterminate size="32" width="2" color="grey" />
     </div>
 
-    <v-alert v-else-if="status === 'error'" type="error" variant="tonal">
-      Repository not found.
+    <v-alert
+      v-else-if="status === 'error' && error"
+      :type="error.isRateLimit ? 'warning' : 'error'"
+      variant="tonal"
+    >
+      {{ error.message }}
     </v-alert>
 
-    <template v-else>
+    <template v-else-if="repo">
       <v-card variant="outlined" class="detail-view__head">
         <div class="detail-view__title-row">
           <span class="detail-view__owner">{{ repo.owner.login }} /</span>
@@ -118,6 +124,7 @@ function goBack(): void {
             <div class="commit__msg">{{ item.commit.message.split('\n')[0] }}</div>
             <div class="commit__meta">
               <span>{{ item.commit.author.name }}</span>
+              <span> · {{ formatRelative(item.commit.author.date) }}</span>
               <code> · {{ item.sha.slice(0, 7) }}</code>
             </div>
           </li>
@@ -253,6 +260,7 @@ function goBack(): void {
   border-radius: 5px;
   padding: 10px;
   box-shadow: 0px 3px 15px -8px rgba(0, 0, 0, 0.5);
+
   &__label {
     font-size: 11px;
     text-transform: uppercase;
@@ -277,17 +285,14 @@ function goBack(): void {
 }
 
 .commit {
-  padding: 10px 0;
-  border-top: 1px solid rgba(0, 0, 0, 0.06);
-  background: #f5f5f5;
-  border-radius: 5px;
   padding: 10px;
+  border-radius: 5px;
+  background: #f5f5f5;
   box-shadow: 0px 3px 15px -8px rgba(0, 0, 0, 0.5);
   margin-bottom: 12px;
 
-  &:first-child {
-    border-top: none;
-    // padding-top: 0;
+  &:last-child {
+    margin-bottom: 0;
   }
 
   &__msg {
