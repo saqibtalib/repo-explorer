@@ -46,8 +46,7 @@ watch(
 )
 
 function goBack(): void {
-  if (window.history.length > 1) router.back()
-  else void router.push({ name: 'search' })
+  void router.push({ name: 'search' })
 }
 </script>
 

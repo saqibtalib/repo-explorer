@@ -11,6 +11,11 @@ const routes: RouteRecordRaw[] = [
     name: 'repo',
     component: () => import('@/views/RepoDetailView.vue'),
   },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'not-found',
+    component: () => import('@/views/NotFoundView.vue'),
+  },
 ]
 
 const router = createRouter({
