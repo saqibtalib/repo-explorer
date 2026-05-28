@@ -13,12 +13,18 @@ const { query, repos, totalCount, status, error, hasMore, loadMore } = useRepoSe
 const quickSuggestions = ['vue', 'react', 'vite']
 const { info } = storeToRefs(useRateLimitStore())
 const now = ref(Date.now())
+const showScrollTop = ref(false)
 const timer = window.setInterval(() => {
   now.value = Date.now()
 }, 1000)
 
+function updateScrollState(): void {
+  showScrollTop.value = window.scrollY > 400
+}
+
 onUnmounted(() => {
   window.clearInterval(timer)
+  window.removeEventListener('scroll', updateScrollState)
 })
 
 const rateLimitCountdown = computed(() => {
@@ -43,6 +49,8 @@ const canLoadMore = computed(
 onMounted(() => {
   const q = route.query.q
   if (typeof q === 'string') query.value = q
+  updateScrollState()
+  window.addEventListener('scroll', updateScrollState, { passive: true })
 })
 
 watch(query, (next) => {
@@ -56,6 +64,10 @@ function applySuggestion(value: string): void {
 
 function clearSearch(): void {
   query.value = ''
+}
+
+function scrollToTop(): void {
+  window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 </script>
 
@@ -153,6 +165,16 @@ function clearSearch(): void {
         <p v-if="isLoadingMore" class="search-view__more-note">Loading more...</p>
       </div>
     </div>
+
+    <v-btn
+      v-if="showScrollTop"
+      icon="mdi-arrow-up"
+      size="small"
+      color="black"
+      class="search-view__scroll-top"
+      aria-label="Scroll to top"
+      @click="scrollToTop"
+    />
   </div>
 </template>
 
@@ -294,6 +316,14 @@ function clearSearch(): void {
     color: rgba(0, 0, 0, 0.65);
   }
 
+  &__scroll-top {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 20;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+  }
+
   @media (max-width: 599px) {
     &__hero {
       gap: 16px;
@@ -308,6 +338,11 @@ function clearSearch(): void {
       padding-left: 0;
       padding-right: 0;
       font-size: 13px;
+    }
+
+    &__scroll-top {
+      right: 14px;
+      bottom: 14px;
     }
   }
 }
